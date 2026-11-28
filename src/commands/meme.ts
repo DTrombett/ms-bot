@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 import {
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
+	ComponentType,
+	MessageFlags,
 	type RESTPatchAPIWebhookWithTokenMessageJSONBody,
 	type RESTPostAPIApplicationCommandsJSONBody,
 } from "discord-api-types/v10";
@@ -71,7 +73,6 @@ export class Meme extends Command {
 				name: "text1",
 				description: "Il primo testo da inserire",
 				type: ApplicationCommandOptionType.String,
-				required: true,
 			},
 			{
 				name: "text2",
@@ -127,42 +128,124 @@ export class Meme extends Command {
 		if (!match) return;
 		const [, name, ext] = match;
 		const memes = await this.loadMemes();
-		return JSON.parse(
-			memes?.find((m) => m.url_name === name && m.file_type === ext)
-				?.default_settings || "[]",
+		const meme = memes?.find((m) => m.url_name === name && m.file_type === ext);
+		const settings = JSON.parse(
+			meme?.default_settings || "[]",
 		) as TextSettings[];
+		return { meme, settings };
 	};
 
 	static override async chatInput(
 		{ reply, defer }: ChatInputReplies,
 		{
-			options: { template, text1, text2, text3 },
+			options: { template, text1, text2, text3, text4, text5 },
 			fullRoute,
 		}: ChatInputArgs<typeof Meme.chatInputData>,
 	) {
-		const url = new URL(
-			template,
-			URL.canParse(template) ? undefined : "https://imgflip.com/s/meme/",
-		);
-		const [img, settings] = await Promise.all([
+		if (
+			URL.canParse(template) &&
+			new URL(template).origin !== "https://i.imgflip.com"
+		)
+			return reply({
+				content: "Devi specificare il nome file del template su imgflip!",
+				flags: MessageFlags.Ephemeral,
+			});
+		if (!template.includes(".")) template += ".jpg";
+		template = template.replace(/\s/g, "-");
+		const url = new URL(template, "https://imgflip.com/s/meme/");
+
+		if (!text1)
+			return reply({
+				flags: MessageFlags.IsComponentsV2,
+				components: [
+					{
+						type: ComponentType.MediaGallery,
+						items: [{ media: { url: url.href } }],
+					},
+				],
+			});
+		const [img, { meme = { w: 0, h: 0 }, settings } = {}] = await Promise.all([
 			fetch(url),
 			this.getSettings(url).catch(console.error),
 		]);
 		// TODO: remove this before merge
-		console.log(settings);
+		console.log(meme, settings);
 		if (!img.ok || !img.body)
-			return reply({ content: "Impossibile caricare l'immagine di template!" });
+			return reply({
+				content: "Impossibile caricare l'immagine di template!",
+				flags: MessageFlags.Ephemeral,
+			});
 		defer();
-		const transformer = env.IMAGES.input(img.body);
+		const [body1, body2] = img.body.tee();
+		const transformer = env.IMAGES.input(body1);
+		if (!meme.w) {
+			const info = await env.IMAGES.info(body2);
 
+			if ("width" in info) {
+				meme.w = info.width;
+				meme.h = info.height;
+			}
+		}
 		await Promise.all([
-			this.applyText(transformer, text1, settings?.[0]),
+			this.applyText(
+				transformer,
+				text1,
+				settings?.[0] ?? {
+					w: meme.w * 0.98,
+					h: meme.h / 4,
+					font: "impact",
+					font_color: "#ffffff",
+					force_caps: true,
+					outline_color: "#000000",
+					text_align: "center",
+					font_max_size: Math.round(meme.w / 10),
+					vertical_align: "top",
+					x: meme.w * 0.01,
+					y: meme.h / 24,
+				},
+			),
 			text2 &&
-				(!settings || settings[1]) &&
-				this.applyText(transformer, text2, settings?.[1]),
+				this.applyText(
+					transformer,
+					text2,
+					settings?.[1] ?? {
+						w: meme.w * 0.98,
+						h: meme.h / 4,
+						font: "impact",
+						font_color: "#ffffff",
+						force_caps: true,
+						outline_color: "#000000",
+						text_align: "center",
+						font_max_size: Math.round(meme.w / 10),
+						vertical_align: "bottom",
+						x: meme.w * 0.01,
+						y: (meme.h * 17) / 24,
+					},
+				),
 			text3 &&
-				(!settings || settings[2]) &&
-				this.applyText(transformer, text3, settings?.[2]),
+				this.applyText(
+					transformer,
+					text3,
+					settings?.[2] ?? {
+						w: meme.w * 0.98,
+						h: meme.h / 4,
+						font: "impact",
+						font_color: "#ffffff",
+						force_caps: true,
+						outline_color: "#000000",
+						text_align: "center",
+						font_max_size: Math.round(meme.w / 10),
+						vertical_align: "middle",
+						x: meme.w * 0.01,
+						y: (meme.h * 3) / 8,
+					},
+				),
+			text4 &&
+				(!settings || settings[3]) &&
+				this.applyText(transformer, text4, settings?.[3]),
+			text5 &&
+				(!settings || settings[4]) &&
+				this.applyText(transformer, text5, settings?.[4]),
 		]);
 		const result = await transformer.output({ format: "image/png" });
 		return rest.patch(fullRoute, {
