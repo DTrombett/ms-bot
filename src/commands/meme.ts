@@ -391,7 +391,7 @@ export class Meme extends Command {
 		const rotate =
 			settings.rotation ? Math.round(settings.rotation / 90) * 90 : 0;
 
-		if (rotate <= 0 && rotate >= 360)
+		if (rotate > 0 && rotate < 360)
 			transformer.transform({ rotate: rotate as 90 | 180 | 270 });
 		return transformer;
 	};
