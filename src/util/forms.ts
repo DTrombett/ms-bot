@@ -1,5 +1,3 @@
-import { Temporal } from "temporal-polyfill";
-
 /* eslint-disable no-sparse-arrays */
 export enum ParseType {
 	Text,

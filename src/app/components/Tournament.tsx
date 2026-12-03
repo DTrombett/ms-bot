@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 import { Suspense } from "react";
-import { Temporal } from "temporal-polyfill";
 import {
 	RegistrationMode,
 	SupercellPlayerType,

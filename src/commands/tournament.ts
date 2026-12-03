@@ -15,7 +15,6 @@ import {
 	type RESTPatchAPIWebhookWithTokenMessageJSONBody,
 	type RESTPostAPIApplicationCommandsJSONBody,
 } from "discord-api-types/v10";
-import { Temporal } from "temporal-polyfill";
 import { ColorNumbers } from "../app/utils/Colors";
 import Command from "../Command";
 import { randomArrayItem } from "../util/arrays";

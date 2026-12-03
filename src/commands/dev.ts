@@ -15,7 +15,6 @@ import {
 	type RESTPutAPIApplicationGuildCommandsJSONBody,
 } from "discord-api-types/v10";
 import type { SessionState, Settings } from "node:http2";
-import { Temporal } from "temporal-polyfill";
 import Command from "../Command";
 import { SupercellPlayerType } from "../util/Constants";
 import { rest } from "../util/globals";

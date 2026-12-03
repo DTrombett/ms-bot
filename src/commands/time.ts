@@ -8,7 +8,6 @@ import {
 	type APIMessage,
 	type RESTPostAPIApplicationCommandsJSONBody,
 } from "discord-api-types/v10";
-import { Temporal } from "temporal-polyfill";
 import Command from "../Command";
 import { rest } from "../util/globals";
 import { timeout } from "../util/node";

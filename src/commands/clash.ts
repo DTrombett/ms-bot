@@ -15,7 +15,6 @@ import {
 	type RESTPatchAPIInteractionOriginalResponseJSONBody,
 	type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from "discord-api-types/v10";
-import { Temporal } from "temporal-polyfill";
 import Command from "../Command";
 import { bitSetMap } from "../util/bitSets";
 import capitalize from "../util/capitalize";

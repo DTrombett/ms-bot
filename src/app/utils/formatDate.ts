@@ -1,5 +1,3 @@
-import { Temporal } from "temporal-polyfill";
-
 export default (t: number) =>
 	Temporal.Instant.fromEpochMilliseconds(t * 1000)
 		.toZonedDateTimeISO("Europe/Rome")

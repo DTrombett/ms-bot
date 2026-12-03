@@ -1,5 +1,3 @@
-import { Temporal } from "temporal-polyfill";
-
 export enum TimeUnit {
 	Millisecond = 1,
 	Second = Millisecond * 1000,
