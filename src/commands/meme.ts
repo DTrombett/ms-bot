@@ -168,8 +168,6 @@ export class Meme extends Command {
 			fetch(url),
 			this.getSettings(url).catch(console.error),
 		]);
-		// TODO: remove this before merge
-		console.log(meme, settings);
 		if (!img.ok || !img.body)
 			return reply({
 				content: "Impossibile caricare l'immagine di template!",
@@ -339,9 +337,9 @@ export class Meme extends Command {
 				words,
 				settings,
 			));
-		if (textHeight > settings.h)
+		while (textHeight > settings.h)
 			({ size, lines, lineHeight, textHeight } = this.computeSize(
-				Math.floor((size * (settings.h + textHeight)) / textHeight / 2),
+				size - 1,
 				size,
 				words,
 				settings,
@@ -351,7 +349,6 @@ export class Meme extends Command {
 			top += (settings.h - textHeight) / 2;
 		else if (settings.vertical_align === "bottom")
 			top += settings.h - textHeight;
-		console.log(text, size, lineHeight);
 		for (const line of lines) {
 			const margin = (lineHeight - line.height) / 2;
 			top += margin;
