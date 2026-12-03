@@ -114,10 +114,12 @@ export class Meme extends Command {
 
 		if (!match?.index)
 			return console.error("Failed to find memes object inside response");
-		return findJSONObjectAround<MemeSettings[]>(
-			html,
-			match.index + match[0].length - 1,
-			0,
+		return Object.values(
+			findJSONObjectAround<MemeSettings[] | Record<number, MemeSettings>>(
+				html,
+				match.index + match[0].length - 1,
+				0,
+			),
 		);
 	};
 
