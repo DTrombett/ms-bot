@@ -140,6 +140,7 @@ export class Meme extends Command {
 		{
 			options: { template, text1, text2, text3, text4, text5 },
 			fullRoute,
+			request: { url: baseURL },
 		}: ChatInputArgs<typeof Meme.chatInputData>,
 	) {
 		if (
@@ -188,6 +189,7 @@ export class Meme extends Command {
 			this.applyText(
 				transformer,
 				text1,
+				baseURL,
 				settings?.[0] ?? {
 					w: meme.w * 0.98,
 					h: meme.h / 4,
@@ -206,6 +208,7 @@ export class Meme extends Command {
 				this.applyText(
 					transformer,
 					text2,
+					baseURL,
 					settings?.[1] ?? {
 						w: meme.w * 0.98,
 						h: meme.h / 4,
@@ -224,6 +227,7 @@ export class Meme extends Command {
 				this.applyText(
 					transformer,
 					text3,
+					baseURL,
 					settings?.[2] ?? {
 						w: meme.w * 0.98,
 						h: meme.h / 4,
@@ -240,10 +244,10 @@ export class Meme extends Command {
 				),
 			text4 &&
 				(!settings || settings[3]) &&
-				this.applyText(transformer, text4, settings?.[3]),
+				this.applyText(transformer, text4, baseURL, settings?.[3]),
 			text5 &&
 				(!settings || settings[4]) &&
-				this.applyText(transformer, text5, settings?.[4]),
+				this.applyText(transformer, text5, baseURL, settings?.[4]),
 		]);
 		const result = await transformer.output({ format: "image/png" });
 		return rest.patch(fullRoute, {
@@ -305,6 +309,7 @@ export class Meme extends Command {
 	private static applyText = async (
 		transformer: ImageTransformer,
 		text: string,
+		baseURL: string | URL,
 		settings: TextSettings = { h: Infinity, w: Infinity, x: 80, y: 80 },
 	) => {
 		text = text.trim();
@@ -316,7 +321,7 @@ export class Meme extends Command {
 			text.split(/\s+/g).map(async (t): Promise<ResolvedText> => {
 				const info = (await env.IMAGES.info(
 					(
-						await this.createText(t, settings, size).output({
+						await this.createText(t, settings, baseURL, size).output({
 							format: "image/png",
 						})
 					).image(),
@@ -356,7 +361,7 @@ export class Meme extends Command {
 
 			if (settings.text_align === "center")
 				left += (settings.w - line.width) / 2;
-			transformer.draw(this.createText(line.text, settings, size), {
+			transformer.draw(this.createText(line.text, settings, baseURL, size), {
 				top,
 				left,
 			});
@@ -367,13 +372,17 @@ export class Meme extends Command {
 	private static createText = (
 		text: string,
 		settings: TextSettings,
+		baseURL: string | URL,
 		size = settings.font_max_size,
 	) => {
 		const transformer = env.IMAGES.text(
 			settings?.force_caps ? text.toUpperCase() : text,
 			{
 				font: {
-					url: `https://test-bot.trombett.org/fonts/${settings.font && this.FONTS.includes(settings.font) ? settings.font : "arial"}.ttf`,
+					url: new URL(
+						`/fonts/${settings.font && this.FONTS.includes(settings.font) ? settings.font : "arial"}.ttf`,
+						baseURL,
+					).href,
 				},
 				color: settings.font_color ?? "#000000",
 				size: size ?? 50,
